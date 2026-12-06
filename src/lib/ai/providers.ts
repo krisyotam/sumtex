@@ -1,4 +1,5 @@
 import "server-only";
+import { pqFetch } from "./transport";
 
 export interface AIProvider {
   name: string;
@@ -11,7 +12,7 @@ const SYSTEM_PROMPT =
 const openai: AIProvider = {
   name: "openai",
   async screenshotToLatex(imageBase64: string, apiKey: string) {
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    const res = await pqFetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -34,7 +35,9 @@ const openai: AIProvider = {
         max_tokens: 2048,
       }),
     });
-    const data = await res.json();
+    const data = await res.json() as {
+      choices?: { message?: { content?: string } }[];
+    };
     return data.choices?.[0]?.message?.content?.trim() || "";
   },
 };
@@ -42,7 +45,7 @@ const openai: AIProvider = {
 const anthropic: AIProvider = {
   name: "anthropic",
   async screenshotToLatex(imageBase64: string, apiKey: string) {
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
+    const res = await pqFetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
         "x-api-key": apiKey,
@@ -70,7 +73,9 @@ const anthropic: AIProvider = {
         ],
       }),
     });
-    const data = await res.json();
+    const data = await res.json() as {
+      content?: { type: string; text?: string }[];
+    };
     const block = data.content?.find(
       (b: { type: string }) => b.type === "text"
     );
@@ -81,7 +86,7 @@ const anthropic: AIProvider = {
 const google: AIProvider = {
   name: "google",
   async screenshotToLatex(imageBase64: string, apiKey: string) {
-    const res = await fetch(
+    const res = await pqFetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
       {
         method: "POST",
@@ -103,7 +108,9 @@ const google: AIProvider = {
         }),
       }
     );
-    const data = await res.json();
+    const data = await res.json() as {
+      candidates?: { content?: { parts?: { text?: string }[] } }[];
+    };
     return (
       data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || ""
     );

@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
+import { postgresTLSOptions } from "./tls";
 
 async function main() {
   const connectionString = process.env.DATABASE_URL;
@@ -9,7 +10,7 @@ async function main() {
     process.exit(1);
   }
 
-  const client = postgres(connectionString, { max: 1 });
+  const client = postgres(connectionString, { max: 1, ssl: postgresTLSOptions(connectionString) });
   const db = drizzle(client);
 
   console.log("Running migrations...");
